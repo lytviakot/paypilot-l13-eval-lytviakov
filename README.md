@@ -1,3 +1,15 @@
+# PayPilot CI quality gate (L13 homework)
+
+- Gate policy: [docs/gate-policy.md](docs/gate-policy.md) (Ukrainian: [docs/gate-policy.uk.md](docs/gate-policy.uk.md))
+- Evidence: [docs/gate-evidence.md](docs/gate-evidence.md) (Ukrainian: [docs/gate-evidence.uk.md](docs/gate-evidence.uk.md))
+- Workflow: [.github/workflows/eval-gate.yml](.github/workflows/eval-gate.yml) - `daily` on every PR (required on `main`), `release` by hand or from branch `release`, `deploy` needs `release`
+- Red PR with `DEFECTS: "D19"`: [PR #2](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/pull/2), closed without merging
+- Release run with the local judge `qwen3.5:4b`: `reports/release/`
+
+The kit README follows (in Ukrainian).
+
+---
+
 # PayPilot Eval Gate Kit (L13)
 
 Кіт лабораторної L13 («Quality gate у GitHub Actions») поверх контуру оцінювання PayPilot (`run_eval.py`).
