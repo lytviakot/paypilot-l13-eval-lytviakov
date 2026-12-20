@@ -27,7 +27,7 @@ The prediction was given by the author before the first CI run (local runs had a
 | Provider secret added | `ANTHROPIC_API_KEY` (added 2026-12-20 10:41 UTC) | yes |
 | Full daily run `SET=l03 GATE=daily` green, exit 0 | same run, job `daily` 2m42s; record `run-20261220T104852Z.json`: 36/36 | yes |
 | No `continue-on-error` or `\|\| true` on the run step | `run: docker compose run --rm -e SET -e GATE -e PROFILE -e DEFECTS eval` | yes |
-| No `runs: 5` or `assertion: judge` cases in the daily job | `--dry-run` prints `суддя 0` for `GATE=daily`; all 5 judge cases have `gate: release` | yes |
+| No `runs: 5` or `assertion: judge` cases in the daily job | `--dry-run` for `GATE=daily` shows 0 in the judge column; all 5 judge cases have `gate: release` | yes |
 | PR `ci/eval-gate` merged into `main` before step 4 | [PR #1](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/pull/1), merge commit `f74d4f3` | yes |
 
 **`env` block of the daily job:**
