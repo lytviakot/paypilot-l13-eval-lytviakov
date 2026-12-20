@@ -17,6 +17,7 @@ services:
       DEFECTS: ${DEFECTS:-}
       JUDGE_BACKEND: ${JUDGE_BACKEND:-}
       JUDGE_MODEL: ${JUDGE_MODEL:-}
+      JUDGE_THINK: ${JUDGE_THINK:-}
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
