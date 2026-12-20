@@ -23,6 +23,8 @@ concurrency:
 env:
   CLOCK_OVERRIDE: "2026-09-15T10:00:00Z"
   SET: l03
+  # unit tests from our own L11 homework (8 manual, 20 generated)
+  L11_REPO: https://github.com/lytviakot/paypilot-l11-eval-lytviakov.git
 
 jobs:
   daily:
@@ -66,7 +68,9 @@ jobs:
       GATE: release
       PROFILE: clean
       JUDGE_BACKEND: ollama
-      JUDGE_MODEL: qwen2.5:7b
+      # local judge chosen on L10 (<=6 GB, temperature 0, JSON verdict)
+      JUDGE_MODEL: qwen3.5:4b
+      JUDGE_THINK: "false"
       OLLAMA_URL: http://host.docker.internal:11434
     steps:
       - uses: actions/checkout@v4
@@ -79,7 +83,7 @@ jobs:
         run: bash scripts/ci_bootstrap_stand.sh
 
       - name: Run eval gate (release)
-        run: docker compose run --rm -e SET -e GATE -e PROFILE -e JUDGE_BACKEND -e JUDGE_MODEL -e OLLAMA_URL eval
+        run: docker compose run --rm -e SET -e GATE -e PROFILE -e JUDGE_BACKEND -e JUDGE_MODEL -e JUDGE_THINK -e OLLAMA_URL eval
 
       - name: Upload release report
         if: always()

@@ -96,11 +96,16 @@ def _openai_compat(url: str, key: str, prompt: str, model: str,
 def _ollama(prompt: str, model: str, temperature: float | None) -> str:
     base = os.environ.get("OLLAMA_URL", "http://host.docker.internal:11434")
     model = model.removeprefix("ollama:")
-    payload = json.dumps({
+    body = {
         "model": model, "stream": False, "format": "json",
         "options": {"temperature": 0 if temperature is None else temperature},
         "system": SYSTEM, "prompt": prompt,
-    }).encode("utf-8")
+    }
+    # JUDGE_THINK (from L10): true/false is passed to Ollama as `think`.
+    # qwen3.5 thinks by default and can return an empty answer; false turns it off.
+    if os.environ.get("JUDGE_THINK"):
+        body["think"] = os.environ["JUDGE_THINK"].strip().lower() in ("1", "true", "yes")
+    payload = json.dumps(body).encode("utf-8")
     req = urllib.request.Request(
         base.rstrip("/") + "/api/generate", data=payload,
         headers={"Content-Type": "application/json"})
