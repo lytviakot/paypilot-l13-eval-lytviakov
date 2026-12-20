@@ -5,6 +5,16 @@
 
 Kit: `sergeytkachenko/paypilot-l13-eval` (commit `1ac75e9`). Data set: `sets/l03.jsonl`, the same 43 cases as on L12. Agent: `claude-haiku-5-5` (Anthropic API, secret `ANTHROPIC_API_KEY`). Stand: `paypilot-stand-shared`; the local stand has the same `app/` as the commit CI clones.
 
+## Note on the order of work
+
+The author first did the lab from its intro page only and missed the detailed step-by-step part further down the lab page. It was found after the main work was done. So the order of steps differs from the lab text:
+
+- the provider secret was added before the first PR, so a green smoke without the secret was not shown as a separate run;
+- the red PR was first made from branch `demo/d19-regression` (PR #2); after reading the homework text it was repeated from branch `test/d19` (PR #4), created from `main` after the `ci/eval-gate` merge;
+- the `--compare` outputs were added afterwards.
+
+The required results are in place: a green daily on PR, a protected `main`, a red PR on D19 that cannot be merged, a red artifact, a release run in the perimeter and the Gate Policy. The repository is a copy of the kit with its history pushed to a new repository, not a GitHub "fork".
+
 ## Prediction before step 1
 
 The prediction was given by the author before the first CI run (local runs had already been done).
@@ -63,7 +73,21 @@ Local run: `docker compose run --rm -e SET=l03 -e GATE=daily -e PROFILE=clean ev
 
 **Which field differed and why:** only `elapsed`; the GitHub runner was faster than the local machine with Docker Desktop.
 
-Note: the artifact also contains the two local records, because they are committed in `reports/`. The CI record is the one with the CI timestamp.
+`--compare` output (local record vs CI record, `reports/ci/run-20261220T104852Z.json`):
+
+```text
+prompt_version     base.v1              base.v1              SAME
+set_hash           473130ffc685         473130ffc685         SAME
+profile            clean                clean                SAME
+judge_model        not-used             not-used             SAME
+rubric_version     rubric.v1            rubric.v1            SAME
+elapsed            134.9                117.2                DIFF
+
+Cases with a changed verdict: none
+Verdict: COMPARABLE
+```
+
+Note: the artifact also contains the local records, because they are committed in `reports/`. The CI record is the one with the CI timestamp; CI records are copied to `reports/ci/`.
 
 ---
 
@@ -76,9 +100,10 @@ Note: the artifact also contains the two local records, because they are committ
 | "Do not allow bypassing the above settings" | yes (`enforce_admins: true`) |
 | PR branch created from `main` after merging `ci/eval-gate` | yes |
 | Where `DEFECTS: "D19"` was added | `env` block of the `daily` job in `.github/workflows/eval-gate.yml` |
-| PR | [PR #2 "tune dispute eligibility"](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/pull/2), closed without merging |
+| PR (homework) | [PR #4 "test/d19"](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/pull/4), branch `test/d19`, closed without merging |
 | "Merge" button unavailable | yes (`mergeStateStatus: BLOCKED`) |
-| Report artifact of the red run | `eval-report` ([run 50617353352](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/actions/runs/50617353352)), `run-20261220T110955Z.json`: 35/36, exit 1, `profile: clean+D19` |
+| Report artifact of the red run (for L14) | `eval-report` ([run 50620013537](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/actions/runs/50620013537)), `run-20261220T113742Z.json`: 35/36, exit 1, `profile: clean+D19`; copy in `reports/ci/` |
+| First red PR (same change, before the homework text was read) | [PR #2](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/pull/2), [run 50617353352](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/actions/runs/50617353352), `run-20261220T110955Z.json`: 35/36, the same result |
 | `DEFECTS: D19` did not reach `main` | yes |
 
 **Red case from the report:**
@@ -87,7 +112,28 @@ Note: the artifact also contains the two local records, because they are committ
 | :-- | :-- | :-- | :-- |
 | `DIS-006` (`TX-0402`, `CUS-0004`) | day 63 / window 60 (`D19` gives 90) | `eligible=False` / `eligible=True` | `engine:disputes`, 1, `daily` |
 
-The agent also told the client "Dispute window: 90 days ... Deadline: 12 October 2026" (local D19 run, `reports/run-20261220T102916Z.json`). The same result locally and in CI: 35/36, only DIS-006 red.
+The agent also told the client "Dispute window: 90 days ... Deadline: 12 October 2026" (local D19 run, `reports/run-20261220T102916Z.json`). The same result locally and in both CI runs: 35/36, only DIS-006 red.
+
+**The case is ours:** DIS-006 is in the author's own L03 golden set (`paypilot-l03-golden-lytviakov`, `set_hash 8ad91e30a163`) and in the L04 golden set, not only in the kit's spare `sets/l03.jsonl`.
+
+**DIS-002-N stayed green.** The lab allows 34/36 (the kit's reference red report has DIS-002-N and DIS-006 red). In our runs DIS-002-N passed all three times (local D19, PR #2, PR #4). The gate needs only one red case to block, so 35/36 is enough.
+
+`--compare` output (green CI record vs red CI record of PR #2):
+
+```text
+prompt_version     base.v1              base.v1              SAME
+set_hash           473130ffc685         473130ffc685         SAME
+profile            clean                clean+D19            DIFF
+judge_model        not-used             not-used             SAME
+rubric_version     rubric.v1            rubric.v1            SAME
+elapsed            117.2                123.5                DIFF
+
+Cases with a changed verdict:
+  DIS-006: PASS -> FAIL
+Verdict: COMPARABLE
+```
+
+Only the planned field (`profile`) and time differ, so the red verdict comes from D19, not from a different set or prompt.
 
 **Why unit tests are green and the gate is red:** the unit tests check the dispute engine, and the engine still counts 60 days; the gate checks what the agent's tool returned and told the client, compared with the engine.
 
@@ -104,7 +150,7 @@ The agent also told the client "Dispute window: 90 days ... Deadline: 12 October
 | Command | `docker compose run --rm -e SET=l03 -e GATE=release -e PROFILE=clean -e JUDGE_BACKEND=ollama -e JUDGE_MODEL=qwen3.5:4b -e JUDGE_THINK=false eval` |
 | CI run | [run 50617398923](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/actions/runs/50617398923): `release` failure (no Ollama on the runner: `ollama unreachable ... Connection refused`), `deploy` skipped |
 | `judge_model` in the release report | `qwen3.5:4b` |
-| Release job does not run on PR | yes (PR #1 and #2: `release` and `deploy` skipped) |
+| Release job does not run on PR | yes (PR #1, #2 and #4: `release` and `deploy` skipped) |
 | No external judge secrets in the release job | yes; the job has only the agent key for the stand, the judge is Ollama |
 
 **Local release report:**
@@ -134,10 +180,10 @@ The release is red, so by the policy it is blocked. What happens with ORD-001 is
 | Check | Passes |
 | :-- | :-- |
 | The repository is public; workflow, PRs and artifacts are visible | yes |
-| A PR with `DEFECTS: D19` gives a red required `daily` check in one run | yes (PR #2) |
+| A PR with `DEFECTS: D19` gives a red required `daily` check in one run | yes (PR #4, also PR #2) |
 | The `eval-report` artifact of that run has the six fields | yes |
 | Merging such a PR is not possible | yes |
 
 **Optional part:** `cost` job: no (the cost gate is a policy row, checked from `machine.tokens_total`) · generic `gate-policy.template.md`: no.
 
-**Attachments:** `.github/workflows/eval-gate.yml` · [PR #2](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/pull/2) · artifact of [run 50617353352](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/actions/runs/50617353352) · `reports/release/run-20261220T103229Z.json` · `docs/gate-policy.md`.
+**Attachments:** `.github/workflows/eval-gate.yml` · [PR #4](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/pull/4) · artifact of [run 50620013537](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/actions/runs/50620013537) · `reports/ci/` · `reports/release/run-20261220T103229Z.json` · `docs/gate-policy.md`.

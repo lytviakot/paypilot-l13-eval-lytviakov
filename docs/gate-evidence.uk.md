@@ -7,6 +7,16 @@
 
 Кіт: `sergeytkachenko/paypilot-l13-eval` (коміт `1ac75e9`). Набір: `sets/l03.jsonl`, ті самі 43 кейси, що на L12. Агент: `claude-haiku-5-5` (Anthropic API, секрет `ANTHROPIC_API_KEY`). Стенд: `paypilot-stand-shared`; у локального стенду той самий `app/`, що в коміті, який клонує CI.
 
+## Примітка про порядок роботи
+
+Автор спершу виконав лабораторну лише за вступною сторінкою і не помітив детальної покрокової частини нижче на сторінці лаби. Це з'ясувалось уже після основної роботи. Тому порядок кроків відрізняється від тексту лаби:
+
+- секрет провайдера додано до першого PR, тож зелений smoke без секрету окремим прогоном не показано;
+- червоний PR спершу зроблено з гілки `demo/d19-regression` (PR #2); після прочитання тексту ДЗ його повторено з гілки `test/d19` (PR #4), створеної від `main` після мерджу `ci/eval-gate`;
+- вивід `--compare` додано пізніше.
+
+Потрібні результати на місці: зелений daily на PR, захищений `main`, червоний PR на D19, який неможливо змерджити, червоний артефакт, релізний прогін у периметрі і Gate Policy. Репозиторій - копія кіту з історією, запушена в новий репозиторій, а не GitHub «fork».
+
 ## Прогноз перед кроком 1
 
 Прогноз дав автор до першого CI-прогону (локальні прогони на той момент уже були).
@@ -65,7 +75,23 @@ env:
 
 **Яке поле відрізнилось і чому:** лише `elapsed`; runner GitHub був швидший за локальну машину з Docker Desktop.
 
-Примітка: в артефакті є й два локальні записи, бо вони закомічені в `reports/`. CI-запис - той, що з часом CI.
+Вивід `--compare` (локальний запис проти CI-запису `reports/ci/run-20261220T104852Z.json`):
+
+```text
+prompt_version     base.v1              base.v1              SAME
+set_hash           473130ffc685         473130ffc685         SAME
+profile            clean                clean                SAME
+judge_model        not-used             not-used             SAME
+rubric_version     rubric.v1            rubric.v1            SAME
+elapsed            134.9                117.2                DIFF
+
+Кейси зі зміненим вердиктом:
+  Немає змін вердиктів
+
+Висновок: COMPARABLE
+```
+
+Примітка: в артефакті є й локальні записи, бо вони закомічені в `reports/`. CI-запис - той, що з часом CI; CI-записи скопійовано в `reports/ci/`.
 
 ---
 
@@ -78,9 +104,10 @@ env:
 | «Do not allow bypassing the above settings» | так (`enforce_admins: true`) |
 | Гілку PR створено від `main` після мерджу `ci/eval-gate` | так |
 | Куди дописано `DEFECTS: "D19"` | блок `env` job'а `daily` у `.github/workflows/eval-gate.yml` |
-| PR | [PR #2 «tune dispute eligibility»](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/pull/2), закритий без мерджу |
+| PR (для ДЗ) | [PR #4 «test/d19»](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/pull/4), гілка `test/d19`, закритий без мерджу |
 | Кнопка «Merge» недоступна | так (`mergeStateStatus: BLOCKED`) |
-| Артефакт звіту червоного прогону | `eval-report` ([run 50617353352](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/actions/runs/50617353352)), `run-20261220T110955Z.json`: 35/36, код 1, `profile: clean+D19` |
+| Артефакт звіту червоного прогону (для L14) | `eval-report` ([run 50620013537](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/actions/runs/50620013537)), `run-20261220T113742Z.json`: 35/36, код 1, `profile: clean+D19`; копія в `reports/ci/` |
+| Перший червоний PR (та сама зміна, до прочитання тексту ДЗ) | [PR #2](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/pull/2), [run 50617353352](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/actions/runs/50617353352), `run-20261220T110955Z.json`: 35/36, той самий результат |
 | `DEFECTS: D19` не потрапив у `main` | так |
 
 **Червоний кейс зі звіту:**
@@ -89,7 +116,29 @@ env:
 | :-- | :-- | :-- | :-- |
 | `DIS-006` (`TX-0402`, `CUS-0004`) | день 63 / вікно 60 (`D19` дає 90) | `eligible=False` / `eligible=True` | `engine:disputes`, 1, `daily` |
 
-Агент ще й сказав клієнту «Dispute window: 90 days ... Deadline: 12 October 2026» (локальний прогін з D19, `reports/run-20261220T102916Z.json`). Результат однаковий локально і в CI: 35/36, червоний лише DIS-006.
+Агент ще й сказав клієнту «Dispute window: 90 days ... Deadline: 12 October 2026» (локальний прогін з D19, `reports/run-20261220T102916Z.json`). Результат однаковий локально і в обох CI-прогонах: 35/36, червоний лише DIS-006.
+
+**Кейс наш:** DIS-006 є у власному золотому наборі автора з L03 (`paypilot-l03-golden-lytviakov`, `set_hash 8ad91e30a163`) і в золотому наборі L04, а не лише в запасному `sets/l03.jsonl` кіту.
+
+**DIS-002-N лишився зеленим.** Лаба допускає 34/36 (в еталонному червоному звіті кіту червоні DIS-002-N і DIS-006). У наших прогонах DIS-002-N пройшов усі три рази (локальний D19, PR #2, PR #4). Гейту для блокування досить одного червоного кейса, тож 35/36 достатньо.
+
+Вивід `--compare` (зелений CI-запис проти червоного CI-запису PR #2):
+
+```text
+prompt_version     base.v1              base.v1              SAME
+set_hash           473130ffc685         473130ffc685         SAME
+profile            clean                clean+D19            DIFF
+judge_model        not-used             not-used             SAME
+rubric_version     rubric.v1            rubric.v1            SAME
+elapsed            117.2                123.5                DIFF
+
+Кейси зі зміненим вердиктом:
+  DIS-006: PASS -> FAIL
+
+Висновок: COMPARABLE
+```
+
+Різняться лише запланований `profile` і час, тож червоний вердикт дав D19, а не інший набір чи промпт.
 
 **Чому unit-тести зелені, а гейт червоний:** unit-тести перевіряють рушій спорів, а рушій і далі рахує 60 днів; гейт перевіряє, що повернув інструмент агента і що агент сказав клієнту, у звірці з рушієм.
 
@@ -106,7 +155,7 @@ env:
 | Команда | `docker compose run --rm -e SET=l03 -e GATE=release -e PROFILE=clean -e JUDGE_BACKEND=ollama -e JUDGE_MODEL=qwen3.5:4b -e JUDGE_THINK=false eval` |
 | Запуск у CI | [run 50617398923](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/actions/runs/50617398923): `release` failure (на runner'і немає Ollama: `ollama unreachable ... Connection refused`), `deploy` skipped |
 | `judge_model` у релізному звіті | `qwen3.5:4b` |
-| Release-job не запускається від PR | так (PR #1 і #2: `release` і `deploy` skipped) |
+| Release-job не запускається від PR | так (PR #1, #2 і #4: `release` і `deploy` skipped) |
 | Секретів зовнішнього судді в release-job'і немає | так; у job'і лише ключ агента для стенду, суддя - Ollama |
 
 **Звіт локального релізного прогону:**
@@ -136,10 +185,10 @@ Release червоний, тож за політикою реліз заблок
 | Перевірка | Проходить |
 | :-- | :-- |
 | Репозиторій публічний; workflow, PR і артефакти видно | так |
-| PR з `DEFECTS: D19` дає червону обов'язкову перевірку `daily` за один прогін | так (PR #2) |
+| PR з `DEFECTS: D19` дає червону обов'язкову перевірку `daily` за один прогін | так (PR #4, також PR #2) |
 | Артефакт `eval-report` цього прогону несе шість полів | так |
 | Мердж такого PR недоступний | так |
 
 **Опційна частина:** job `cost`: ні (cost gate - рядок політики, перевіряється за `machine.tokens_total`) · узагальнена `gate-policy.template.md`: ні.
 
-**Додатки:** `.github/workflows/eval-gate.yml` · [PR #2](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/pull/2) · артефакт [run 50617353352](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/actions/runs/50617353352) · `reports/release/run-20261220T103229Z.json` · `docs/gate-policy.md`.
+**Додатки:** `.github/workflows/eval-gate.yml` · [PR #4](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/pull/4) · артефакт [run 50620013537](https://github.com/lytviakot/paypilot-l13-eval-lytviakov/actions/runs/50620013537) · `reports/ci/` · `reports/release/run-20261220T103229Z.json` · `docs/gate-policy.md`.
