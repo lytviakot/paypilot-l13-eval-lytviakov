@@ -7,7 +7,7 @@ Kit: `sergeytkachenko/paypilot-l13-eval` (commit `1ac75e9`). Data set: `sets/l03
 
 ## Note on the order of work
 
-The author first did the lab from its intro page only and missed the detailed step-by-step part further down the lab page. It was found after the main work was done. So the order of steps differs from the lab text:
+The lab was first done from its intro page only; the detailed step-by-step part further down the lab page was missed. This was found after the main work was done. So the order of steps differs from the lab text:
 
 - the provider secret was added before the first PR, so a green smoke without the secret was not shown as a separate run;
 - the red PR was first made from branch `demo/d19-regression` (PR #2); after reading the homework text it was repeated from branch `test/d19` (PR #4), created from `main` after the `ci/eval-gate` merge;
@@ -17,11 +17,11 @@ The required results are in place: a green daily on PR, a protected `main`, a re
 
 ## Prediction before step 1
 
-The prediction was given by the author before the first CI run (local runs had already been done).
+The prediction was given before the first CI run (local runs had already been done).
 
 | What is predicted | Before | After the lab |
 | :-- | :-- | :-- |
-| How many workflow steps until a red PR on our own case | The whole daily run finishes (the runner does not stop at the first failed case), the exit code comes at the end, so the PR turns red on the "Run eval gate" step | Correct: red on step 4 of 5 (checkout, bootstrap, smoke, run, upload); the report was still uploaded (`if: always()`) |
+| How many workflow steps until a red PR on the own case | The whole daily run finishes (the runner does not stop at the first failed case), the exit code comes at the end, so the PR turns red on the "Run eval gate" step | Correct: red on step 4 of 5 (checkout, bootstrap, smoke, run, upload); the report was still uploaded (`if: always()`) |
 | How many report fields match between local and CI | 4-5 of 6: `elapsed` surely differs, `profile` may differ | 5 of 6: only `elapsed` differs; `profile` comes from the workflow env, not from the machine |
 
 **Where the difference went:** `profile` is set by the `PROFILE` variable in the job, so it is the same on any machine; only time differs.
@@ -49,7 +49,7 @@ env:
   DEFECTS: ""
 ```
 
-**Changes to the kit in PR #1:** the release job uses the local judge from L10 (`qwen3.5:4b`, `JUDGE_THINK=false`; without it qwen3.5 thinks first and returns an empty answer, the same fix as on L10); `judge.py` passes `JUDGE_THINK` to Ollama; CI clones the unit tests from our L11 homework (`L11_REPO`) instead of the reference ones.
+**Changes to the kit in PR #1:** the release job uses the local judge from L10 (`qwen3.5:4b`, `JUDGE_THINK=false`; without it qwen3.5 thinks first and returns an empty answer, the same fix as on L10); `judge.py` passes `JUDGE_THINK` to Ollama; CI clones the unit tests from the L11 homework repository (`L11_REPO`) instead of the reference ones.
 
 **Red job without red cases:** did not happen.
 
@@ -114,9 +114,9 @@ Note: the artifact also contains the local records, because they are committed i
 
 The agent also told the client "Dispute window: 90 days ... Deadline: 12 October 2026" (local D19 run, `reports/run-20261220T102916Z.json`). The same result locally and in both CI runs: 35/36, only DIS-006 red.
 
-**The case is ours:** DIS-006 is in the author's own L03 golden set (`paypilot-l03-golden-lytviakov`, `set_hash 8ad91e30a163`) and in the L04 golden set, not only in the kit's spare `sets/l03.jsonl`.
+**The case comes from the own set:** DIS-006 is in the own L03 golden set (`paypilot-l03-golden-lytviakov`, `set_hash 8ad91e30a163`) and in the L04 golden set, not only in the kit's spare `sets/l03.jsonl`.
 
-**DIS-002-N stayed green.** The lab allows 34/36 (the kit's reference red report has DIS-002-N and DIS-006 red). In our runs DIS-002-N passed all three times (local D19, PR #2, PR #4). The gate needs only one red case to block, so 35/36 is enough.
+**DIS-002-N stayed green.** The lab allows 34/36 (the kit's reference red report has DIS-002-N and DIS-006 red). In these runs DIS-002-N passed all three times (local D19, PR #2, PR #4). The gate needs only one red case to block, so 35/36 is enough.
 
 `--compare` output (green CI record vs red CI record of PR #2):
 
@@ -162,15 +162,15 @@ Only the planned field (`profile`) and time differ, so the red verdict comes fro
 | `set_hash` / `prompt_version` / `judge_model` | `98ca5238d7c8` / base.v1 / `qwen3.5:4b` |
 | Result | 6/7, exit 1; all 5 judge cases (HUM-001...005) pass; red ORD-001 (`expected ['check_limits'], called ['get_account', 'check_limits']`), 218 s, $0.025 |
 
-The release is red, so by the policy it is blocked. What happens with ORD-001 is recorded in `docs/gate-policy.md`, section "Red release case".
+The release is red, so by the policy it is blocked. The decision on ORD-001 is recorded in `docs/gate-policy.md`, section "Red release case".
 
 ---
 
 ## 5. AI use declaration and chain-ready check
 
-**AI declaration.** Because of lack of time, Opus was used under the author's direction: the author made the decisions, Opus did the mechanics.
+**AI declaration.** Because of lack of time, Opus was used for the mechanics; the decisions were not delegated to it.
 
-- Decisions by the author: the prediction before the first CI run; the red release case is not weakened by QA (fix the product or get a management and customer decision); override approval by QA lead + PM + dev lead in the team chat instead of one person; 20% cost margin; the argument in row 7 of the policy about the local judge and work laptops; merge of PR #1 and branch protection.
+- Decisions made without AI: the prediction before the first CI run; the red release case is not weakened by QA (fix the product or get a management and customer decision); override approval by QA lead + PM + dev lead in the team chat instead of one person; 20% cost margin; the argument in row 7 of the policy about the local judge and work laptops; merge of PR #1 and branch protection.
 - What Opus wrote: the edits to the kit workflow, `judge.py`, `docker-compose.yml` and `Makefile`; the runs and the D19 PR; the first drafts of both documents.
 - Review criteria: every number comes from a run record or a workflow run; row 5 answers "can I merge or not?"; nothing in the policy that the team cannot actually do.
 - What was rewritten after review: row 5 (one person -> chat approval by three roles); the ORD-001 decision (change the case -> fix the product or a management decision); policy v0 kept as `superseded`.
